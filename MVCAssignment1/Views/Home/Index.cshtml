@@ -1,0 +1,273 @@
+﻿@model MVCAssignment1.Models.Customer
+
+@{
+    ViewBag.Title = "Customer Management";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-4">
+
+    <h2 class="mb-3">Create Customer</h2>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+
+    @using (Html.BeginForm("SaveCustomers", "Home", FormMethod.Post))
+    {
+        <div class="form-group mb-3">
+            @Html.LabelFor(m => m.FirstName)
+            @Html.TextBoxFor(m => m.FirstName, new { @class = "form-control", placeholder = "Enter First Name" })
+            @Html.ValidationMessageFor(m => m.FirstName, "", new { @class = "text-danger" })
+        </div>
+
+        <div class="form-group mb-3">
+            @Html.LabelFor(m => m.LastName)
+            @Html.TextBoxFor(m => m.LastName, new { @class = "form-control", placeholder = "Enter Last Name" })
+            @Html.ValidationMessageFor(m => m.LastName, "", new { @class = "text-danger" })
+        </div>
+
+        <div class="form-group mb-3">
+            @Html.LabelFor(m => m.PhoneNumber)
+            @Html.TextBoxFor(m => m.PhoneNumber, new { @class = "form-control", placeholder = "10-digit Phone Number" })
+            @Html.ValidationMessageFor(m => m.PhoneNumber, "", new { @class = "text-danger" })
+        </div>
+
+        <div class="form-group mb-3">
+            @Html.Label("Country")
+            @Html.DropDownListFor(
+                m => m.CountryId,
+                new SelectList(ViewBag.CountryList, "Value", "Text"),
+                "-- Select --",
+                new { @onchange = "LoadCities('#CityId', this.value)", @class = "form-control", id = "CountryId" }
+            )
+        </div>
+
+        <div class="form-group mb-3">
+            @Html.Label("City")
+            @Html.DropDownListFor(
+                m => m.CityId,
+                new List<SelectListItem>(),
+                "-- Select --",
+                new { @class = "form-control", id = "CityId" }
+            )
+        </div>
+
+        <button type="submit" class="btn btn-primary mb-4">Submit</button>
+    }
+    <br />
+  <hr />
+
+
+
+    <h3 class="mb-3">Search Customers</h3>
+
+    <div class="row mb-3">
+        <div class="col-md-2">
+            <input type="text" id="txtId" class="form-control" placeholder="ID" />
+        </div>
+        <div class="col-md-2">
+            <input type="text" id="txtFirstName" class="form-control" placeholder="First Name" />
+        </div>
+        <div class="col-md-2">
+            <input type="text" id="txtLastName" class="form-control" placeholder="Last Name" />
+        </div>
+        <div class="col-md-2">
+            <select id="ddlCountry" class="form-control" onchange="LoadCities('#ddlCity', this.value)">
+                <option value="">-- Select Country --</option>
+                @foreach (var c in ViewBag.CountryList)
+                {
+                    <option value="@c.Value">@c.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select id="ddlCity" class="form-control" multiple></select>
+        </div>
+        <div class="col-md-2">
+            <button id="btnSearch" class="btn btn-success">Search</button>
+        </div>
+    </div>
+
+    <table id="grid"></table>
+    <div id="pager"></div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">Edit Customer</div>
+                <div class="modal-body">
+                    <input type="hidden" id="editCustomerId" />
+                    <div class="form-group">
+                        <label>First Name:</label>
+                        <input type="text" id="editFirstName" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label>Last Name:</label>
+                        <input type="text" id="editLastName" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number:</label>
+                        <input type="text" id="editPhoneNo" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label>Country:</label>
+                        <select id="editCountry" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>City:</label>
+                        <select id="editCity" class="form-control"></select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" id="saveCustomer">Save</button>
+                    <button class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+function LoadCities(citySelector, countryId) {
+    if (!countryId) {
+        $(citySelector).empty();
+        return;
+    }
+    $.getJSON('@Url.Action("GetCities", "Home")', { countryId: countryId }, function (cities) {
+        var ddl = $(citySelector);
+        ddl.empty();
+        $.each(cities, function (i, city) {
+            ddl.append($('<option>', { value: city.CityId, text: city.CityName }));
+        });
+    });
+}
+
+$(function () {
+    function loadGrid() {
+        $("#grid").jqGrid({
+            url: '@Url.Action("SearchCustomers", "Home")',
+            datatype: "json",
+            mtype: "GET",
+            postData: {
+                Id: $("#txtId").val(),
+                FirstName: $("#txtFirstName").val(),
+                LastName: $("#txtLastName").val(),
+                CountryId: $("#ddlCountry").val(),
+                CityIds: $("#ddlCity").val() ? $("#ddlCity").val().join(',') : null
+            },
+            colNames: ["ID", "Full Name", "City", "City(Hover)", "Actions"],
+            colModel: [
+                { name: "CustomerId", key: true, width: 60 },
+                { name: "FullName", width: 150 },
+                { name: "CityName", width: 120 },
+                { name: "CountryName", width: 120, formatter: countryTooltip },
+                { name: "Actions", width: 100, formatter: actionFormatter }
+            ],
+            pager: "#pager",
+            rowNum: 10,
+            viewrecords: true,
+            gridview: true,
+            caption: "Customer List",
+            jsonReader: { repeatitems: false, id: "id" },
+            loadComplete: function (data) {
+                if (!data.rows || data.rows.length === 0) {
+                    $("#grid").jqGrid('clearGridData');
+                    alert("There are no records found.");
+                }
+                $("#grid").addClass("table table-striped table-bordered table-hover");
+                $("#pager").addClass("d-flex justify-content-end mt-2");
+            }
+        });
+    }
+    function actionFormatter(cellvalue, options, rowObject) {
+        return "<div style='display: flex; gap: 5px;'>" + "<button class='btn btn-sm btn-primary me-4' onclick='editCustomer(" + rowObject.CustomerId + ")'>Edit</button>" +
+            "<button class='btn btn-sm btn-danger' onclick='deleteCustomer(" + rowObject.CustomerId + ")'>Delete</button>";
+    }
+
+
+    function countryTooltip(cellvalue, options, rowObject) {
+        return '<span title="' + rowObject.CountryName + '">' + rowObject.CityName + '</span>';
+    }
+
+    $("#btnSearch").click(function () {
+        $("#grid").jqGrid('GridUnload');
+        loadGrid();
+    });
+
+    window.deleteCustomer = function (id) {
+        if (confirm("Are you sure you want to delete?")) {
+            $.post('@Url.Action("DeleteCustomer", "Home")', { id: id }, function () {
+                $("#grid").trigger("reloadGrid");
+            });
+        }
+    }
+
+    window.editCustomer = function (id) {
+        $.get('@Url.Action("GetCustomer", "Home")', { id: id }, function (c) {
+            if (!c) return;
+            $("#editCustomerId").val(c.CustomerId);
+            $("#editFirstName").val(c.FirstName);
+            $("#editLastName").val(c.LastName);
+         
+            $.getJSON('@Url.Action("GetCountriesJson", "Home")', function(countries) {
+                 var ddl = $("#editCountry");
+                 ddl.empty();
+                 ddl.append($('<option>').text('-- Select Country --').val(''));
+                 $.each(countries, function(i, country) {
+                     ddl.append($('<option>', { value: country.CountryId, text: country.CountryName }));
+              });
+                ddl.val(c.CountryId);
+        
+                });
+
+            // Load city dropdown
+            $.get('@Url.Action("GetCities", "Home")', { countryId: c.CountryId }, function(cities) {
+                var ddlCity = $("#editCity");
+                ddlCity.empty();
+                $.each(cities, function(i, city) {
+                    ddlCity.append($('<option>', { value: city.CityId, text: city.CityName }));
+                });
+                ddlCity.val(c.CityId);
+                if (!ddlCity.val() && c.CityId) {
+                    ddlCity.prepend($('<option>', { value: c.CityId, text: 'Unknown City' }));
+                    ddlCity.val(c.CityId);
+                }
+
+            });
+            $("#editModal").modal('show');
+        });
+    }
+
+    $("#saveCustomer").click(function () {
+        var countryId = $("#editCountry").val();
+        var cityId = $("#editCity").val();
+
+        if (!countryId) {
+            alert("Please select a valid country.");
+            return;
+        }
+        if (!cityId) {
+            alert("Please select a valid city.");
+            return;
+        }
+        $.post('@Url.Action("UpdateCustomer", "Home")', {
+            CustomerId: $("#editCustomerId").val(),
+            FirstName: $("#editFirstName").val(),
+            LastName: $("#editLastName").val(),
+            PhoneNumber: $("#editPhoneNo").val(),
+            CountryId: $("#editCountry").val(),
+            CityId: $("#editCity").val()
+        }, function () {
+            $("#editModal").modal('hide');
+            $("#grid").trigger("reloadGrid");
+        });
+    });
+
+    loadGrid(); // Initial load
+});
+    </script>
+}
