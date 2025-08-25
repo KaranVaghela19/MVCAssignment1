@@ -1,14 +1,13 @@
--- Drop tables if already exist (to avoid conflicts while testing)
 Create Database MVCAssignment1;
 
--- Create Country Table
+--  Country Table
 CREATE TABLE Country (
     CountryId INT PRIMARY KEY IDENTITY(1,1),
     CountryName VARCHAR(100) NOT NULL
 );
 
 
--- Create City Table
+--  City Table
 CREATE TABLE City (
     CityId INT PRIMARY KEY IDENTITY(1,1),
     CityName VARCHAR(100) NOT NULL,
@@ -16,7 +15,7 @@ CREATE TABLE City (
 );
 
 
--- Create Customer Table
+--  Customer Table
 CREATE TABLE Customer (
     CustomerId INT PRIMARY KEY IDENTITY(1,1),
     FirstName VARCHAR(50) NOT NULL,
@@ -27,10 +26,10 @@ CREATE TABLE Customer (
 );
 
 
--- Insert sample Countries
+--  Countries
 INSERT INTO Country (CountryName) VALUES ('India'), ('USA'), ('UK'),('Bangladesh'),('Malaysia');
 
--- Insert sample Cities
+--  Cities
 INSERT INTO City (CityName, CountryId) VALUES 
 ('Ahmedabad', 1), ('Mumbai', 1), ('Delhi', 1),  -- India
 ('New York', 2), ('Chicago', 2), ('Houston', 2), -- USA
@@ -100,7 +99,7 @@ GO
 
 
 
--- Get Customer by Id (for Edit)
+-- Get Customer by Id 
 CREATE PROCEDURE sp_GetCustomerById
     @CustomerId INT
 AS
@@ -127,4 +126,5 @@ BEGIN
     WHERE CustomerId=@CustomerId
 END
 GO
+
 
